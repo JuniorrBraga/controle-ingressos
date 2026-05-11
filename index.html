@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Controle de Ingressos</title>
+  <style>
+    :root {
+      --purple: #7C3AED;
+      --purple-d: #6D28D9;
+      --purple-lt: #EDE9FE;
+      --green: #059669;
+      --green-d: #047857;
+      --green-lt: #ECFDF5;
+      --amber: #D97706;
+      --amber-lt: #FFFBEB;
+      --gray-50: #F9FAFB;
+      --gray-100: #F3F4F6;
+      --gray-200: #E5E7EB;
+      --gray-400: #9CA3AF;
+      --gray-600: #4B5563;
+      --gray-800: #1F2937;
+      --gray-900: #111827;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--gray-50);
+      color: var(--gray-900);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ===== SETUP ===== */
+    #screen-setup {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      background: linear-gradient(155deg, #7C3AED 0%, #4F46E5 55%, #2563EB 100%);
+    }
+
+    .setup-logo { font-size: 56px; margin-bottom: 10px; }
+
+    .setup-title {
+      color: white;
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 6px;
+      text-align: center;
+    }
+
+    .setup-subtitle {
+      color: rgba(255,255,255,0.72);
+      font-size: 14px;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .setup-card {
+      background: white;
+      border-radius: 24px;
+      padding: 24px 20px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 24px 48px rgba(0,0,0,0.28);
+    }
+
+    /* Two stock input blocks */
+    .stock-input-block {
+      border: 2px solid var(--gray-200);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      transition: border-color 0.2s;
+    }
+    .stock-input-block:focus-within { border-color: var(--purple); }
+    .stock-input-block.green:focus-within { border-color: var(--green); }
+
+    .sib-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .sib-icon {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    .sib-label { font-size: 13px; font-weight: 700; color: var(--gray-800); }
+    .sib-desc  { font-size: 11px; color: var(--gray-400); margin-top: 1px; }
+
+    .field-input {
+      width: 100%;
+      padding: 11px 14px;
+      border: 2px solid var(--gray-200);
+      border-radius: 10px;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--gray-900);
+      background: var(--gray-50);
+      outline: none;
+      transition: border-color 0.2s;
+      -moz-appearance: textfield;
+    }
+    .field-input::-webkit-outer-spin-button,
+    .field-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+    .field-input:focus { border-color: var(--purple); background: white; }
+    .field-input.green:focus { border-color: var(--green); }
+
+    /* Sobra hint */
+    .sobra-hint {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--gray-400);
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+    .sobra-hint.vis { display: flex; }
+    .sobra-badge {
+      background: var(--amber-lt);
+      color: var(--amber);
+      border: 1px solid #FCD34D;
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* Revenue preview */
+    .rev-preview {
+      background: var(--gray-50);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .rev-preview.vis { display: block; }
+    .rev-preview-lbl { font-size: 11px; color: var(--gray-400); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .rev-preview-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--gray-600); padding: 3px 0; }
+    .rev-preview-row strong { color: var(--gray-900); }
+    .rev-preview-total { display: flex; justify-content: space-between; font-size: 15px; font-weight: 800; color: var(--green); margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--gray-200); }
+
+    /* ===== SHARED BUTTONS ===== */
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 15px;
+      border-radius: 14px;
+      border: none;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      outline: none;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .btn-purple { background: var(--purple); color: white; margin-top: 4px; }
+    .btn-purple:hover:not(:disabled) { background: var(--purple-d); }
+
+    .btn-green { background: var(--green); color: white; }
+    .btn-green:hover:not(:disabled) { background: var(--green-d); }
+
+    /* ===== MAIN APP ===== */
+    #screen-main { display: none; }
+
+    .app-header {
+      background: linear-gradient(135deg, #7C3AED, #4F46E5);
+      color: white;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 2px 16px rgba(124,58,237,0.45);
+    }
+
+    .header-title { font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+    .header-actions { display: flex; gap: 8px; }
+
+    .icon-btn {
+      background: rgba(255,255,255,0.15);
+      border: none;
+      color: white;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.15s;
+    }
+    .icon-btn:hover { background: rgba(255,255,255,0.28); }
+
+    .content {
+      padding: 16px;
+      max-width: 480px;
+      margin: 0 auto;
+      padding-bottom: 48px;
+    }
+
+    /* ===== DUAL STOCK BANNER ===== */
+    .stock-banner-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stock-tile {
+      border-radius: 18px;
+      padding: 16px;
+      color: white;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stock-tile.purple { background: linear-gradient(135deg, #5B21B6, #7C3AED); }
+    .stock-tile.dark   { background: linear-gradient(135deg, #1E293B, #334155); }
+
+    .stock-tile::after {
+      content: attr(data-emoji);
+      position: absolute;
+      right: 8px;
+      bottom: 6px;
+      font-size: 40px;
+      opacity: 0.1;
+      pointer-events: none;
+    }
+
+    .st-lbl { font-size: 10px; opacity: 0.65; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .st-val { font-size: 30px; font-weight: 800; line-height: 1; }
+    .st-sub { font-size: 11px; opacity: 0.55; margin-top: 4px; }
+
+    .st-bar-track { background: rgba(255,255,255,0.15); border-radius: 4px; height: 4px; margin-top: 10px; overflow: hidden; }
+    .st-bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s cubic-bezier(.4,0,.2,1); }
+    .st-bar-fill.purple { background: #C4B5FD; }
+    .st-bar-fill.green  { background: #6EE7B7; }
+
+    /* Cards */
+    .cards-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+    .card.wide { grid-column: 1 / -1; }
+
+    .card-icon {
+      width: 38px; height: 38px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      margin-bottom: 10px;
+    }
+
+    .card-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--gray-400); }
+    .card-val { font-size: 22px; font-weight: 800; color: var(--gray-900); margin-top: 4px; }
+
+    .pay-split { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .pay-line { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+    .pay-name { display: flex; align-items: center; gap: 7px; color: var(--gray-600); }
+    .pay-dot { width: 9px; height: 9px; border-radius: 50%; }
+    .pay-amt { font-weight: 700; }
+
+    /* Section heading */
+    .sec-hd { font-size: 15px; font-weight: 800; color: var(--gray-800); margin-bottom: 12px; }
+
+    /* Sale Form */
+    .sale-form {
+      background: white;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+      margin-bottom: 16px;
+    }
+
+    .field-lbl {
+      font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.8px;
+      color: var(--gray-600); margin-bottom: 10px;
+    }
+
+    .toggle-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+
+    .tog-card {
+      border: 2px solid var(--gray-200);
+      border-radius: 14px;
+      padding: 14px 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      user-select: none;
+      position: relative;
+    }
+    .tog-card:hover { border-color: var(--gray-400); }
+    .tog-card.sel-purple { border-color: var(--purple); background: var(--purple-lt); }
+    .tog-card.disabled-card { opacity: 0.45; cursor: not-allowed; }
+
+    .tog-icon { font-size: 26px; margin-bottom: 5px; }
+    .tog-name { font-size: 13px; font-weight: 700; }
+    .tog-sub  { font-size: 11px; color: var(--gray-400); margin-top: 2px; }
+    .tog-stock-badge {
+      display: inline-block;
+      background: var(--gray-100);
+      color: var(--gray-600);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 10px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .tog-stock-badge.ok { background: var(--green-lt); color: var(--green); }
+    .tog-stock-badge.zero { background: #FEF2F2; color: #DC2626; }
+
+    .sale-preview {
+      background: var(--gray-50);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .preview-lbl { font-size: 11px; color: var(--gray-400); font-weight: 600; text-transform: uppercase; }
+    .preview-amt { font-size: 30px; font-weight: 800; color: var(--purple); margin: 4px 0; }
+    .preview-tkts { font-size: 13px; color: var(--gray-600); }
+
+    .stock-warn {
+      background: var(--amber-lt);
+      color: var(--amber);
+      border: 1px solid #FCD34D;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .stock-warn.show { display: block; }
+
+    /* History */
+    .hist-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .hist-count { font-size: 12px; color: var(--gray-400); font-weight: 600; }
+
+    .hist-list { background: white; border-radius: 20px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+
+    .hist-item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--gray-100); }
+    .hist-item:last-child { border-bottom: none; }
+
+    .hist-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+    .hist-body { flex: 1; min-width: 0; }
+    .hist-name { font-size: 14px; font-weight: 700; }
+    .hist-meta { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
+    .hist-price { font-size: 16px; font-weight: 800; flex-shrink: 0; }
+
+    .empty-state { padding: 44px 20px; text-align: center; color: var(--gray-400); }
+    .empty-icon { font-size: 36px; margin-bottom: 10px; }
+    .empty-text { font-size: 14px; }
+
+    /* ===== MODAL ===== */
+    .modal-bg {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.55);
+      z-index: 100;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      backdrop-filter: blur(3px);
+    }
+    .modal-bg.open { display: flex; }
+
+    .modal-sheet {
+      background: white;
+      border-radius: 24px 24px 0 0;
+      width: 100%;
+      max-width: 480px;
+      max-height: 88vh;
+      overflow-y: auto;
+      animation: slideUp 0.22s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to   { transform: translateY(0); }
+    }
+
+    .modal-pull { width: 40px; height: 4px; background: var(--gray-200); border-radius: 2px; margin: 12px auto 0; }
+    .modal-hd { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px 12px; border-bottom: 1px solid var(--gray-100); }
+    .modal-hd-title { font-size: 17px; font-weight: 800; }
+
+    .close-btn { width: 32px; height: 32px; border-radius: 50%; border: none; background: var(--gray-100); color: var(--gray-600); font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .close-btn:hover { background: var(--gray-200); }
+
+    .modal-body { padding: 16px 20px 32px; }
+
+    .rpt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+
+    .rpt-stat { background: var(--gray-50); border-radius: 12px; padding: 14px; }
+    .rpt-stat.wide  { grid-column: 1 / -1; background: var(--purple-lt); }
+    .rpt-stat.wide .rs-val { color: var(--purple); }
+    .rpt-stat.green-bg { background: var(--green-lt); }
+    .rpt-stat.green-bg .rs-val { color: var(--green); }
+
+    .rs-lbl { font-size: 11px; color: var(--gray-400); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .rs-val { font-size: 20px; font-weight: 800; }
+
+    .divider { height: 1px; background: var(--gray-100); margin: 16px 0; }
+
+    .rpt-detail-title { font-size: 12px; font-weight: 700; color: var(--gray-400); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; }
+
+    .rpt-table-wrap { overflow-x: auto; }
+    .rpt-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .rpt-table th { text-align: left; padding: 8px 10px; background: var(--gray-50); font-size: 11px; text-transform: uppercase; color: var(--gray-400); font-weight: 700; letter-spacing: 0.5px; }
+    .rpt-table td { padding: 10px; border-bottom: 1px solid var(--gray-100); color: var(--gray-800); }
+    .rpt-table tr:last-child td { border-bottom: none; }
+  </style>
+</head>
+<body>
+
+<!-- ===== SETUP SCREEN ===== -->
+<section id="screen-setup">
+  <div class="setup-logo">🎟️</div>
+  <div class="setup-title">Controle de Ingressos</div>
+  <div class="setup-subtitle">Defina o estoque inicial de cada tipo</div>
+
+  <div class="setup-card">
+
+    <!-- Individuais -->
+    <div class="stock-input-block green">
+      <div class="sib-header">
+        <div class="sib-icon" style="background:#ECFDF5">🎫</div>
+        <div>
+          <div class="sib-label">Ingressos Individuais</div>
+          <div class="sib-desc">1 ingresso · R$ 10,00 cada</div>
+        </div>
+      </div>
+      <input
+        class="field-input green"
+        id="input-ind"
+        type="number"
+        min="0"
+        placeholder="Quantidade"
+        inputmode="numeric"
+      >
+    </div>
+
+    <!-- Promocionais -->
+    <div class="stock-input-block">
+      <div class="sib-header">
+        <div class="sib-icon" style="background:#EDE9FE">📦</div>
+        <div>
+          <div class="sib-label">Ingressos Promocionais</div>
+          <div class="sib-desc">Pacote de 6 · R$ 50,00 cada</div>
+        </div>
+      </div>
+      <input
+        class="field-input"
+        id="input-promo"
+        type="number"
+        min="0"
+        placeholder="Quantidade de ingressos"
+        inputmode="numeric"
+      >
+      <div class="sobra-hint" id="sobra-hint">
+        <span id="sobra-packs"></span>
+        <span class="sobra-badge" id="sobra-badge" style="display:none"></span>
+      </div>
+    </div>
+
+    <!-- Revenue preview -->
+    <div class="rev-preview" id="rev-preview">
+      <div class="rev-preview-lbl">Faturamento máximo possível</div>
+      <div class="rev-preview-row">
+        <span>🎫 Individuais (<span id="rev-ind-qty">0</span> × R$ 10)</span>
+        <strong id="rev-ind-val">R$ 0,00</strong>
+      </div>
+      <div class="rev-preview-row">
+        <span>📦 Promocionais (<span id="rev-promo-qty">0</span> pacotes × R$ 50)</span>
+        <strong id="rev-promo-val">R$ 0,00</strong>
+      </div>
+      <div class="rev-preview-total">
+        <span>Total máximo</span>
+        <span id="rev-total">R$ 0,00</span>
+      </div>
+    </div>
+
+    <button class="btn btn-purple" onclick="startApp()">
+      Começar →
+    </button>
+  </div>
+</section>
+
+<!-- ===== MAIN APP ===== -->
+<section id="screen-main">
+  <header class="app-header">
+    <div class="header-title">🎟️ Ingressos</div>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="openReport()">📊 Relatório</button>
+      <button class="icon-btn" onclick="confirmReset()">↺ Reset</button>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- Dual Stock Tiles -->
+    <div class="stock-banner-row" style="margin-top:4px">
+      <div class="stock-tile purple" data-emoji="📦">
+        <div class="st-lbl">Pacotes Promo</div>
+        <div class="st-val" id="disp-promo-curr">0</div>
+        <div class="st-sub" id="disp-promo-sub">de 0 iniciais</div>
+        <div class="st-bar-track">
+          <div class="st-bar-fill purple" id="bar-promo" style="width:100%"></div>
+        </div>
+      </div>
+      <div class="stock-tile dark" data-emoji="🎫">
+        <div class="st-lbl">Individuais</div>
+        <div class="st-val" id="disp-ind-curr">0</div>
+        <div class="st-sub" id="disp-ind-sub">de 0 iniciais</div>
+        <div class="st-bar-track">
+          <div class="st-bar-fill green" id="bar-ind" style="width:100%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="cards-row">
+      <div class="card wide">
+        <div class="card-icon" style="background:#EDE9FE">💰</div>
+        <div class="card-lbl">Total Faturado</div>
+        <div class="card-val" id="disp-revenue">R$ 0</div>
+      </div>
+      <div class="card">
+        <div class="card-icon" style="background:#EDE9FE">📦</div>
+        <div class="card-lbl">Vendas Promo</div>
+        <div class="card-val" id="disp-n-promo">0</div>
+        <div style="font-size:11px;color:var(--gray-400);margin-top:2px" id="disp-n-promo-sub"></div>
+      </div>
+      <div class="card">
+        <div class="card-icon" style="background:#ECFDF5">🎫</div>
+        <div class="card-lbl">Vendas Individual</div>
+        <div class="card-val" id="disp-n-ind">0</div>
+        <div style="font-size:11px;color:var(--gray-400);margin-top:2px" id="disp-n-ind-sub"></div>
+      </div>
+      <div class="card wide">
+        <div class="card-lbl">Por forma de pagamento</div>
+        <div class="pay-split">
+          <div class="pay-line">
+            <div class="pay-name">
+              <div class="pay-dot" style="background:#7C3AED"></div>
+              💠 Pix
+            </div>
+            <div class="pay-amt" id="disp-pix">R$ 0,00</div>
+          </div>
+          <div class="pay-line">
+            <div class="pay-name">
+              <div class="pay-dot" style="background:#059669"></div>
+              💵 Dinheiro
+            </div>
+            <div class="pay-amt" id="disp-cash">R$ 0,00</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- New Sale Form -->
+    <div class="sec-hd">Nova Venda</div>
+    <div class="sale-form">
+
+      <div class="field-lbl">Tipo de Ingresso</div>
+      <div class="toggle-group">
+        <div class="tog-card sel-purple" id="tog-promo" onclick="setType('promo')">
+          <div class="tog-icon">📦</div>
+          <div class="tog-name">Promocional</div>
+          <div class="tog-sub">6 ingressos · R$ 50</div>
+          <div class="tog-stock-badge ok" id="badge-promo">0 pacotes</div>
+        </div>
+        <div class="tog-card" id="tog-ind" onclick="setType('individual')">
+          <div class="tog-icon">🎫</div>
+          <div class="tog-name">Individual</div>
+          <div class="tog-sub">1 ingresso · R$ 10</div>
+          <div class="tog-stock-badge ok" id="badge-ind">0 disp.</div>
+        </div>
+      </div>
+
+      <div class="field-lbl">Forma de Pagamento</div>
+      <div class="toggle-group">
+        <div class="tog-card sel-purple" id="tog-pix" onclick="setPayment('pix')">
+          <div class="tog-icon">💠</div>
+          <div class="tog-name">Pix</div>
+        </div>
+        <div class="tog-card" id="tog-cash" onclick="setPayment('cash')">
+          <div class="tog-icon">💵</div>
+          <div class="tog-name">Dinheiro</div>
+        </div>
+      </div>
+
+      <div class="sale-preview">
+        <div class="preview-lbl">Valor da venda</div>
+        <div class="preview-amt" id="preview-amt">R$ 50,00</div>
+        <div class="preview-tkts" id="preview-tkts">Deduzirá 1 pacote do estoque promocional</div>
+      </div>
+
+      <div class="stock-warn" id="stock-warn">
+        ⚠️ Sem estoque disponível para este tipo de venda.
+      </div>
+
+      <button class="btn btn-purple" id="btn-register" onclick="registerSale()">
+        ✓ &nbsp;Registrar Venda
+      </button>
+    </div>
+
+    <!-- History -->
+    <div class="hist-header">
+      <div class="sec-hd" style="margin-bottom:0">Histórico de Vendas</div>
+      <span class="hist-count" id="hist-count"></span>
+    </div>
+    <div class="hist-list" id="hist-list">
+      <div class="empty-state">
+        <div class="empty-icon">🎟️</div>
+        <div class="empty-text">Nenhuma venda registrada ainda</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ===== REPORT MODAL ===== -->
+<div class="modal-bg" id="modal-report" onclick="handleModalBg(event)">
+  <div class="modal-sheet">
+    <div class="modal-pull"></div>
+    <div class="modal-hd">
+      <div class="modal-hd-title">📊 Relatório de Vendas</div>
+      <button class="close-btn" onclick="closeReport()">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="rpt-grid">
+        <div class="rpt-stat wide">
+          <div class="rs-lbl">💰 Total faturado</div>
+          <div class="rs-val" id="rpt-total">R$ 0,00</div>
+        </div>
+        <div class="rpt-stat">
+          <div class="rs-lbl">💠 Via Pix</div>
+          <div class="rs-val" id="rpt-pix">R$ 0,00</div>
+        </div>
+        <div class="rpt-stat">
+          <div class="rs-lbl">💵 Via Dinheiro</div>
+          <div class="rs-val" id="rpt-cash">R$ 0,00</div>
+        </div>
+        <div class="rpt-stat">
+          <div class="rs-lbl">📦 Pacotes promo — inicial</div>
+          <div class="rs-val" id="rpt-promo-init">0</div>
+        </div>
+        <div class="rpt-stat green-bg">
+          <div class="rs-lbl">📦 Pacotes promo — restantes</div>
+          <div class="rs-val" id="rpt-promo-curr">0</div>
+        </div>
+        <div class="rpt-stat">
+          <div class="rs-lbl">🎫 Individuais — inicial</div>
+          <div class="rs-val" id="rpt-ind-init">0</div>
+        </div>
+        <div class="rpt-stat green-bg">
+          <div class="rs-lbl">🎫 Individuais — restantes</div>
+          <div class="rs-val" id="rpt-ind-curr">0</div>
+        </div>
+        <div class="rpt-stat">
+          <div class="rs-lbl">📦 Vendas promocionais</div>
+          <div class="rs-val" id="rpt-n-promo">0</div>
+        </div>
+        <div class="rpt-stat">
+          <div class="rs-lbl">🎫 Vendas individuais</div>
+          <div class="rs-val" id="rpt-n-ind">0</div>
+        </div>
+        <div class="rpt-stat">
+          <div class="rs-lbl">🛒 Total de transações</div>
+          <div class="rs-val" id="rpt-n-sales">0</div>
+        </div>
+      </div>
+
+      <button class="btn btn-purple" onclick="exportTxt()" style="margin-top:0;margin-bottom:16px">
+        📤 Exportar relatório (.txt)
+      </button>
+
+      <div class="divider"></div>
+
+      <div class="rpt-detail-title">Vendas detalhadas</div>
+      <div class="rpt-table-wrap">
+        <table class="rpt-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Tipo</th>
+              <th>Pagamento</th>
+              <th>Qtd</th>
+              <th>Valor</th>
+              <th>Horário</th>
+            </tr>
+          </thead>
+          <tbody id="rpt-tbody"></tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  // ===== CONFIG =====
+  const STORAGE_KEY = 'ingressos_v2';
+
+  const TYPES = {
+    promo:      { label: 'Pacote Promocional', tickets: 6,  price: 50  },
+    individual: { label: 'Individual',          tickets: 1,  price: 10  }
+  };
+
+  // ===== STATE =====
+  // promoInitial / promoCurrent = number of PACKS
+  // indInitial / indCurrent     = number of individual TICKETS
+  let state = { promoInitial: 0, promoCurrent: 0, promoSobra: 0, indInitial: 0, indCurrent: 0, sales: [] };
+  let sel   = { type: 'promo', payment: 'pix' };
+
+  // ===== PERSISTENCE =====
+  function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) { state = JSON.parse(raw); return true; }
+    } catch {}
+    return false;
+  }
+
+  // ===== SETUP PREVIEW =====
+  function updateSetupPreview() {
+    const indN   = parseInt(document.getElementById('input-ind').value)   || 0;
+    const promoN = parseInt(document.getElementById('input-promo').value) || 0;
+
+    // Promo: convert ticket count → packs + sobra
+    const packs  = Math.floor(promoN / 6);
+    const sobra  = promoN % 6;
+
+    // Sobra hint
+    const hint  = document.getElementById('sobra-hint');
+    const badge = document.getElementById('sobra-badge');
+    if (promoN > 0) {
+      document.getElementById('sobra-packs').textContent =
+        `${packs} pacote${packs !== 1 ? 's' : ''} de 6`;
+      if (sobra > 0) {
+        badge.textContent = `${sobra} sobra${sobra > 1 ? 'm' : ''}`;
+        badge.style.display = 'inline-block';
+      } else {
+        badge.style.display = 'none';
+      }
+      hint.classList.add('vis');
+    } else {
+      hint.classList.remove('vis');
+    }
+
+    // Revenue preview
+    const preview = document.getElementById('rev-preview');
+    if (indN > 0 || promoN > 0) {
+      const indRev   = indN * 10;
+      const promoRev = packs * 50;
+      const total    = indRev + promoRev;
+      document.getElementById('rev-ind-qty').textContent   = indN;
+      document.getElementById('rev-ind-val').textContent   = fmt(indRev);
+      document.getElementById('rev-promo-qty').textContent = packs;
+      document.getElementById('rev-promo-val').textContent = fmt(promoRev);
+      document.getElementById('rev-total').textContent     = fmt(total);
+      preview.classList.add('vis');
+    } else {
+      preview.classList.remove('vis');
+    }
+  }
+
+  document.getElementById('input-ind').addEventListener('input',   updateSetupPreview);
+  document.getElementById('input-promo').addEventListener('input', updateSetupPreview);
+
+  document.getElementById('input-ind').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') document.getElementById('input-promo').focus();
+  });
+  document.getElementById('input-promo').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') startApp();
+  });
+
+  function startApp() {
+    const indN   = parseInt(document.getElementById('input-ind').value)   || 0;
+    const promoN = parseInt(document.getElementById('input-promo').value) || 0;
+
+    if (indN < 1 && promoN < 1) {
+      alert('Informe pelo menos um tipo de estoque para começar.');
+      return;
+    }
+
+    const packs = Math.floor(promoN / 6);
+    const sobra = promoN % 6;
+
+    state = {
+      promoInitial: packs,
+      promoCurrent: packs,
+      promoSobra:   sobra,
+      indInitial:   indN,
+      indCurrent:   indN,
+      sales: []
+    };
+
+    save();
+    showMain();
+  }
+
+  // ===== NAVIGATION =====
+  function showMain() {
+    document.getElementById('screen-setup').style.display = 'none';
+    document.getElementById('screen-main').style.display  = 'block';
+    render();
+  }
+
+  function showSetup() {
+    document.getElementById('screen-main').style.display  = 'none';
+    document.getElementById('screen-setup').style.display = 'flex';
+    document.getElementById('input-ind').value   = '';
+    document.getElementById('input-promo').value = '';
+    document.getElementById('sobra-hint').classList.remove('vis');
+    document.getElementById('rev-preview').classList.remove('vis');
+  }
+
+  function confirmReset() {
+    if (confirm('Resetar tudo? O histórico completo será apagado.')) {
+      localStorage.removeItem(STORAGE_KEY);
+      state = { promoInitial: 0, promoCurrent: 0, promoSobra: 0, indInitial: 0, indCurrent: 0, sales: [] };
+      showSetup();
+    }
+  }
+
+  // ===== SALE FORM =====
+  function setType(type) {
+    // Don't switch to a type with zero stock
+    if (type === 'promo' && state.promoCurrent === 0) return;
+    if (type === 'individual' && state.indCurrent === 0) return;
+
+    sel.type = type;
+    document.getElementById('tog-promo').className = 'tog-card' + (type === 'promo'      ? ' sel-purple' : '');
+    document.getElementById('tog-ind').className   = 'tog-card' + (type === 'individual' ? ' sel-purple' : '');
+    updateFormPreview();
+  }
+
+  function setPayment(method) {
+    sel.payment = method;
+    document.getElementById('tog-pix').className  = 'tog-card' + (method === 'pix'  ? ' sel-purple' : '');
+    document.getElementById('tog-cash').className = 'tog-card' + (method === 'cash' ? ' sel-purple' : '');
+  }
+
+  function updateFormPreview() {
+    const promoOk = state.promoCurrent > 0;
+    const indOk   = state.indCurrent   > 0;
+
+    // Update stock badges on toggle cards
+    const badgePromo = document.getElementById('badge-promo');
+    badgePromo.textContent = `${state.promoCurrent} pacote${state.promoCurrent !== 1 ? 's' : ''}`;
+    badgePromo.className = 'tog-stock-badge ' + (promoOk ? 'ok' : 'zero');
+
+    const badgeInd = document.getElementById('badge-ind');
+    badgeInd.textContent = `${state.indCurrent} disp.`;
+    badgeInd.className = 'tog-stock-badge ' + (indOk ? 'ok' : 'zero');
+
+    // Disabled appearance on cards
+    document.getElementById('tog-promo').classList.toggle('disabled-card', !promoOk);
+    document.getElementById('tog-ind').classList.toggle('disabled-card', !indOk);
+
+    // Auto-switch if current type ran out
+    if (sel.type === 'promo' && !promoOk && indOk) {
+      sel.type = 'individual';
+      document.getElementById('tog-promo').className = 'tog-card disabled-card';
+      document.getElementById('tog-ind').className   = 'tog-card sel-purple';
+    } else if (sel.type === 'individual' && !indOk && promoOk) {
+      sel.type = 'promo';
+      document.getElementById('tog-promo').className = 'tog-card sel-purple';
+      document.getElementById('tog-ind').className   = 'tog-card disabled-card';
+    }
+
+    const t    = TYPES[sel.type];
+    const isOk = sel.type === 'promo' ? promoOk : indOk;
+
+    document.getElementById('preview-amt').textContent  = fmt(t.price);
+    document.getElementById('preview-tkts').textContent =
+      sel.type === 'promo'
+        ? 'Deduzirá 1 pacote do estoque promocional'
+        : 'Deduzirá 1 ingresso do estoque individual';
+
+    document.getElementById('stock-warn').classList.toggle('show', !isOk);
+    document.getElementById('btn-register').disabled = !isOk;
+  }
+
+  function registerSale() {
+    const promoOk = state.promoCurrent > 0;
+    const indOk   = state.indCurrent   > 0;
+    const isOk    = sel.type === 'promo' ? promoOk : indOk;
+    if (!isOk) return;
+
+    const t = TYPES[sel.type];
+    state.sales.unshift({
+      id:      Date.now(),
+      type:    sel.type,
+      payment: sel.payment,
+      tickets: t.tickets,
+      price:   t.price,
+      ts:      new Date().toISOString()
+    });
+
+    if (sel.type === 'promo') state.promoCurrent--;
+    else                      state.indCurrent--;
+
+    save();
+    render();
+    flashBtn();
+  }
+
+  function flashBtn() {
+    const btn = document.getElementById('btn-register');
+    const orig = btn.innerHTML;
+    btn.innerHTML        = '✓ &nbsp;Venda registrada!';
+    btn.style.background = '#059669';
+    btn.disabled         = true;
+    setTimeout(() => {
+      btn.innerHTML        = orig;
+      btn.style.background = '';
+      updateFormPreview();
+    }, 1400);
+  }
+
+  // ===== RENDER =====
+  function render() {
+    renderBanner();
+    renderCards();
+    renderHistory();
+    updateFormPreview();
+  }
+
+  function renderBanner() {
+    const promoPct = state.promoInitial > 0 ? (state.promoCurrent / state.promoInitial) * 100 : 0;
+    const indPct   = state.indInitial   > 0 ? (state.indCurrent   / state.indInitial)   * 100 : 0;
+
+    document.getElementById('disp-promo-curr').textContent = state.promoCurrent;
+    document.getElementById('disp-promo-sub').textContent  = `de ${state.promoInitial} iniciais`;
+    document.getElementById('bar-promo').style.width       = `${Math.max(0, promoPct)}%`;
+
+    document.getElementById('disp-ind-curr').textContent   = state.indCurrent;
+    document.getElementById('disp-ind-sub').textContent    = `de ${state.indInitial} iniciais`;
+    document.getElementById('bar-ind').style.width         = `${Math.max(0, indPct)}%`;
+  }
+
+  function renderCards() {
+    const total   = state.sales.reduce((a, s) => a + s.price, 0);
+    const pixAmt  = state.sales.filter(s => s.payment === 'pix').reduce((a, s) => a + s.price, 0);
+    const cashAmt = state.sales.filter(s => s.payment === 'cash').reduce((a, s) => a + s.price, 0);
+
+    const promoSales = state.sales.filter(s => s.type === 'promo');
+    const indSales   = state.sales.filter(s => s.type === 'individual');
+    const promoRev   = promoSales.reduce((a, s) => a + s.price, 0);
+    const indRev     = indSales.reduce((a, s) => a + s.price, 0);
+
+    document.getElementById('disp-revenue').textContent    = fmt(total);
+    document.getElementById('disp-pix').textContent        = fmt(pixAmt);
+    document.getElementById('disp-cash').textContent       = fmt(cashAmt);
+
+    document.getElementById('disp-n-promo').textContent    = promoSales.length;
+    document.getElementById('disp-n-promo-sub').textContent = promoSales.length ? fmt(promoRev) : '';
+    document.getElementById('disp-n-ind').textContent      = indSales.length;
+    document.getElementById('disp-n-ind-sub').textContent  = indSales.length ? fmt(indRev) : '';
+  }
+
+  function renderHistory() {
+    const list = document.getElementById('hist-list');
+    const n    = state.sales.length;
+    document.getElementById('hist-count').textContent = n ? `${n} venda${n > 1 ? 's' : ''}` : '';
+
+    if (!n) {
+      list.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">🎟️</div>
+          <div class="empty-text">Nenhuma venda registrada ainda</div>
+        </div>`;
+      return;
+    }
+
+    list.innerHTML = state.sales.map(sale => {
+      const t          = TYPES[sale.type];
+      const pix        = sale.payment === 'pix';
+      const d          = new Date(sale.ts);
+      const time       = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const date       = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+      const iconBg     = sale.type === 'promo' ? '#EDE9FE' : '#ECFDF5';
+      const priceColor = sale.type === 'promo' ? '#7C3AED' : '#059669';
+
+      return `
+        <div class="hist-item">
+          <div class="hist-icon" style="background:${iconBg}">
+            ${sale.type === 'promo' ? '📦' : '🎫'}
+          </div>
+          <div class="hist-body">
+            <div class="hist-name">${t.label}</div>
+            <div class="hist-meta">
+              ${pix ? '💠 Pix' : '💵 Dinheiro'} &bull;
+              ${sale.tickets} ingresso${sale.tickets > 1 ? 's' : ''} &bull;
+              ${date} às ${time}
+            </div>
+          </div>
+          <div class="hist-price" style="color:${priceColor}">${fmt(sale.price)}</div>
+        </div>`;
+    }).join('');
+  }
+
+  // ===== REPORT =====
+  function openReport() {
+    const total   = state.sales.reduce((a, s) => a + s.price, 0);
+    const pixAmt  = state.sales.filter(s => s.payment === 'pix').reduce((a, s) => a + s.price, 0);
+    const cashAmt = state.sales.filter(s => s.payment === 'cash').reduce((a, s) => a + s.price, 0);
+
+    document.getElementById('rpt-total').textContent      = fmt(total);
+    document.getElementById('rpt-pix').textContent        = fmt(pixAmt);
+    document.getElementById('rpt-cash').textContent       = fmt(cashAmt);
+    document.getElementById('rpt-promo-init').textContent = state.promoInitial + ' pacotes';
+    document.getElementById('rpt-promo-curr').textContent = state.promoCurrent + ' pacotes';
+    document.getElementById('rpt-ind-init').textContent   = state.indInitial + ' ingressos';
+    document.getElementById('rpt-ind-curr').textContent   = state.indCurrent + ' ingressos';
+    const promoSalesR = state.sales.filter(s => s.type === 'promo').length;
+    const indSalesR   = state.sales.filter(s => s.type === 'individual').length;
+    document.getElementById('rpt-n-promo').textContent    = promoSalesR;
+    document.getElementById('rpt-n-ind').textContent      = indSalesR;
+    document.getElementById('rpt-n-sales').textContent    = state.sales.length;
+
+    const tbody = document.getElementById('rpt-tbody');
+    if (!state.sales.length) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:#9CA3AF">Nenhuma venda ainda</td></tr>`;
+    } else {
+      tbody.innerHTML = [...state.sales].reverse().map((s, i) => {
+        const d  = new Date(s.ts);
+        const dt = d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        return `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${TYPES[s.type].label}</td>
+            <td>${s.payment === 'pix' ? '💠 Pix' : '💵 Dinheiro'}</td>
+            <td>${s.tickets}</td>
+            <td><strong>${fmt(s.price)}</strong></td>
+            <td>${dt}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    document.getElementById('modal-report').classList.add('open');
+  }
+
+  function closeReport() { document.getElementById('modal-report').classList.remove('open'); }
+  function handleModalBg(e) { if (e.target === document.getElementById('modal-report')) closeReport(); }
+
+  // ===== EXPORT =====
+  function exportTxt() {
+    const total   = state.sales.reduce((a, s) => a + s.price, 0);
+    const pixAmt  = state.sales.filter(s => s.payment === 'pix').reduce((a, s) => a + s.price, 0);
+    const cashAmt = state.sales.filter(s => s.payment === 'cash').reduce((a, s) => a + s.price, 0);
+    const hr      = '='.repeat(46);
+
+    let txt = `${hr}\n   RELATORIO DE VENDAS - INGRESSOS\n${hr}\n`;
+    txt += `Gerado em: ${new Date().toLocaleString('pt-BR')}\n\n`;
+
+    txt += `ESTOQUE\n${'-'.repeat(46)}\n`;
+    txt += `Pacotes promocionais — inicial:   ${state.promoInitial}\n`;
+    txt += `Pacotes promocionais — restantes: ${state.promoCurrent}\n`;
+    txt += `Pacotes promocionais — vendidos:  ${state.promoInitial - state.promoCurrent}\n`;
+    if (state.promoSobra > 0) txt += `Ingressos sobrando (promo):       ${state.promoSobra}\n`;
+    txt += `\n`;
+    txt += `Individuais — inicial:            ${state.indInitial}\n`;
+    txt += `Individuais — restantes:          ${state.indCurrent}\n`;
+    txt += `Individuais — vendidos:           ${state.indInitial - state.indCurrent}\n\n`;
+
+    txt += `FATURAMENTO\n${'-'.repeat(46)}\n`;
+    const promoSalesE = state.sales.filter(s => s.type === 'promo');
+    const indSalesE   = state.sales.filter(s => s.type === 'individual');
+    txt += `Total:               ${fmt(total)}\n`;
+    txt += `Via Pix:             ${fmt(pixAmt)}\n`;
+    txt += `Via Dinheiro:        ${fmt(cashAmt)}\n`;
+    txt += `Vendas promocionais: ${promoSalesE.length} (${fmt(promoSalesE.reduce((a,s)=>a+s.price,0))})\n`;
+    txt += `Vendas individuais:  ${indSalesE.length} (${fmt(indSalesE.reduce((a,s)=>a+s.price,0))})\n`;
+    txt += `Total de transacoes: ${state.sales.length}\n\n`;
+
+    txt += `VENDAS DETALHADAS\n${'-'.repeat(46)}\n`;
+    [...state.sales].reverse().forEach((s, i) => {
+      const dt   = new Date(s.ts).toLocaleString('pt-BR');
+      const tipo = TYPES[s.type].label.padEnd(18);
+      const pgto = (s.payment === 'pix' ? 'Pix' : 'Dinheiro').padEnd(9);
+      txt += `${String(i + 1).padStart(3)}. ${tipo} | ${pgto} | ${String(s.tickets).padStart(2)} ing. | ${fmt(s.price)} | ${dt}\n`;
+    });
+
+    txt += `\n${hr}\n`;
+
+    const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = `relatorio-ingressos-${new Date().toISOString().slice(0,10)}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  // ===== UTILS =====
+  function fmt(v) { return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+
+  // ===== BOOT =====
+  (function boot() {
+    if (load() && (state.promoInitial > 0 || state.indInitial > 0)) {
+      showMain();
+    } else {
+      showSetup();
+    }
+  })();
+</script>
+</body>
+</html>
