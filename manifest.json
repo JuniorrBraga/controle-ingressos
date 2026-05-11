@@ -1,0 +1,17 @@
+{
+  "name": "Controle de Ingressos",
+  "short_name": "Ingressos",
+  "description": "Gerencie vendas de ingressos com facilidade",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#7C3AED",
+  "theme_color": "#7C3AED",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
