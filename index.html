@@ -878,7 +878,7 @@
 
     // Update stock badges on toggle cards
     const badgePromo = document.getElementById('badge-promo');
-    badgePromo.textContent = `${state.promoCurrent} pacote${state.promoCurrent !== 1 ? 's' : ''}`;
+    badgePromo.textContent = `${state.promoCurrent} / ${state.promoInitial} pacotes`;
     badgePromo.className = 'tog-stock-badge ' + (promoOk ? 'ok' : 'zero');
 
     const badgeInd = document.getElementById('badge-ind');
@@ -962,8 +962,9 @@
     const promoPct = state.promoInitial > 0 ? (state.promoCurrent / state.promoInitial) * 100 : 0;
     const indPct   = state.indInitial   > 0 ? (state.indCurrent   / state.indInitial)   * 100 : 0;
 
+    const promoSold = state.promoInitial - state.promoCurrent;
     document.getElementById('disp-promo-curr').textContent = state.promoCurrent;
-    document.getElementById('disp-promo-sub').textContent  = `de ${state.promoInitial} iniciais`;
+    document.getElementById('disp-promo-sub').textContent  = `${promoSold} vendido${promoSold !== 1 ? 's' : ''} · ${state.promoInitial} total`;
     document.getElementById('bar-promo').style.width       = `${Math.max(0, promoPct)}%`;
 
     document.getElementById('disp-ind-curr').textContent   = state.indCurrent;
